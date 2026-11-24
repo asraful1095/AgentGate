@@ -2,7 +2,10 @@
 package com.agentgate.agentgate.registry.service;
 
 import com.agentgate.agentgate.registry.dto.RegisterToolRequest;
+import com.agentgate.agentgate.registry.exception.DuplicateToolException;
+import com.agentgate.agentgate.registry.exception.ToolNotFoundException;
 import com.agentgate.agentgate.registry.model.ToolDefinition;
+import com.agentgate.agentgate.registry.validation.ToolInputValidator;
 
 import org.springframework.stereotype.Service;
 
@@ -19,12 +22,12 @@ public class ToolRegistryService {
     public synchronized ToolDefinition register(
             RegisterToolRequest request) {
 
+        ToolInputValidator.validate(request);
+
         if (tools.values().stream()
                 .anyMatch(tool -> tool.name()
                         .equals(request.name()))) {
-
-            throw new IllegalArgumentException(
-                    "Tool name already registered");
+            throw new DuplicateToolException(request.name());
         }
 
         String id = UUID.randomUUID().toString();
@@ -40,7 +43,6 @@ public class ToolRegistryService {
                 request.toolType());
 
         tools.put(id, tool);
-
         return tool;
     }
 
@@ -52,8 +54,7 @@ public class ToolRegistryService {
         ToolDefinition tool = tools.get(id);
 
         if (tool == null) {
-            throw new IllegalArgumentException(
-                    "Tool not found: " + id);
+            throw new ToolNotFoundException(id);
         }
 
         return tool;

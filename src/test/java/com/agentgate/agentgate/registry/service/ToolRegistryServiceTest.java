@@ -2,6 +2,8 @@
 package com.agentgate.agentgate.registry.service;
 
 import com.agentgate.agentgate.registry.dto.RegisterToolRequest;
+import com.agentgate.agentgate.registry.exception.DuplicateToolException;
+import com.agentgate.agentgate.registry.exception.ToolNotFoundException;
 import com.agentgate.agentgate.registry.model.RiskLevel;
 import com.agentgate.agentgate.registry.model.ToolDefinition;
 import com.agentgate.agentgate.registry.model.ToolDefinition.ToolType;
@@ -24,11 +26,12 @@ class ToolRegistryServiceTest {
         return new RegisterToolRequest(
                 "issue_refund",
                 "Refund customer payments",
-                "http://localhost:8081/refund",
+                "https://example.com/refund",
                 "{\"type\":\"object\"}",
                 RiskLevel.HIGH,
                 "Finance",
-                ToolType.REST);
+                ToolType.REST
+        );
     }
 
     @Test
@@ -39,19 +42,22 @@ class ToolRegistryServiceTest {
         assertEquals("issue_refund", tool.name());
         assertEquals(RiskLevel.HIGH, tool.riskLevel());
         assertEquals("Finance", tool.owningTeam());
+        assertEquals("https://example.com/refund", tool.endpointUrl());
     }
 
     @Test
     void shouldRejectDuplicateToolName() {
         service.register(validRequest());
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> service.register(validRequest()));
+        DuplicateToolException exception = assertThrows(
+                DuplicateToolException.class,
+                () -> service.register(validRequest())
+        );
 
         assertEquals(
-                "Tool name already registered",
-                exception.getMessage());
+                "Tool name already registered: issue_refund",
+                exception.getMessage()
+        );
     }
 
     @Test
@@ -66,9 +72,11 @@ class ToolRegistryServiceTest {
 
     @Test
     void shouldFindToolById() {
-        ToolDefinition registered = service.register(validRequest());
+        ToolDefinition registered =
+                service.register(validRequest());
 
-        ToolDefinition found = service.findById(registered.id());
+        ToolDefinition found =
+                service.findById(registered.id());
 
         assertEquals(registered, found);
     }
@@ -76,7 +84,8 @@ class ToolRegistryServiceTest {
     @Test
     void shouldRejectUnknownToolId() {
         assertThrows(
-                IllegalArgumentException.class,
-                () -> service.findById("unknown-tool"));
+                ToolNotFoundException.class,
+                () -> service.findById("unknown-tool")
+        );
     }
 }

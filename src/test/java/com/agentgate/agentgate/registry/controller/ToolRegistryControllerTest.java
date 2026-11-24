@@ -18,9 +18,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(
-    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
-)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
 class ToolRegistryControllerTest {
 
@@ -31,7 +29,7 @@ class ToolRegistryControllerTest {
         return new RegisterToolRequest(
                 name,
                 "Refund customer payments",
-                "http://localhost:8081/refund",
+                "https://example.com/refund",
                 "{\"type\":\"object\"}",
                 RiskLevel.HIGH,
                 "Finance",
