@@ -1,26 +1,45 @@
 #!/usr/bin/env python3
-"""QA2 cross-check from inside the JVM: reads the agentgate_gateway_overhead
-histogram (time spent in AgentGate excluding the downstream tool) from
-/actuator/prometheus and prints its p95. Run right after the k6 test."""
+"""QA2 cross-check from inside the JVM: estimates p50/p95/p99 of the
+agentgate_gateway_overhead histogram (gateway time without the tool)."""
 import re
 import sys
 
 import aglib
 
+NAME = "agentgate_gateway_overhead_seconds"
+
+
+def quantile(buckets, total, q):
+    for upper, count in buckets:
+        if count >= q * total:
+            return upper
+    return float("inf")
+
 
 def main():
     status, text, _ = aglib.request("GET", aglib.GATEWAY + "/actuator/prometheus", "agentgate-admin")
-    if status != 200:
+    if status != 200 or not isinstance(text, str):
         sys.exit(f"metrics endpoint returned {status}")
-    quantiles = dict(re.findall(
-        r'agentgate_gateway_overhead_seconds\{[^}]*quantile="([0-9.]+)"[^}]*\}\s+([0-9.eE+-]+)', text))
-    count = re.search(r'agentgate_gateway_overhead_seconds_count\{[^}]*\}\s+([0-9.eE+-]+)', text)
-    result = {q: round(float(v) * 1000, 3) for q, v in quantiles.items()}
-    payload = {"overheadMsByQuantile": result,
-               "samples": float(count.group(1)) if count else None,
-               "pass": result.get("0.95", 1e9) <= 30}
-    print(payload)
-    aglib.save("qa2-metric", payload)
+    buckets = sorted((float("inf") if le == "+Inf" else float(le), float(c)) for le, c in
+                     re.findall(NAME + r'_bucket\{[^}]*le="([^"]+)"[^}]*\}\s+([0-9.eE+-]+)', text))
+    total = re.search(NAME + r'_count(?:\{[^}]*\})?\s+([0-9.eE+-]+)', text)
+    total_sum = re.search(NAME + r'_sum(?:\{[^}]*\})?\s+([0-9.eE+-]+)', text)
+    worst = re.search(NAME + r'_max(?:\{[^}]*\})?\s+([0-9.eE+-]+)', text)
+    if not buckets or not total:
+        sys.exit("overhead histogram not found")
+    n = float(total.group(1))
+    result = {
+        "samples": int(n),
+        "meanMs": round(float(total_sum.group(1)) / n * 1000, 3),
+        "p50MsUpTo": round(quantile(buckets, n, 0.50) * 1000, 3),
+        "p95MsUpTo": round(quantile(buckets, n, 0.95) * 1000, 3),
+        "p99MsUpTo": round(quantile(buckets, n, 0.99) * 1000, 3),
+        "maxMsRecent": round(float(worst.group(1)) * 1000, 3) if worst else None,
+    }
+    result["pass"] = result["p95MsUpTo"] <= 30
+    print(result)
+    print("(pNN values are bucket upper bounds: the true value is at or below them)")
+    print("Raw results:", aglib.save("qa2-metric", result))
 
 
 if __name__ == "__main__":
