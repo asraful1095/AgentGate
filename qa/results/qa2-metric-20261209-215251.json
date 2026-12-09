@@ -1,0 +1,9 @@
+{
+  "samples": 6460,
+  "meanMs": 0.139,
+  "p50MsUpTo": 1.0,
+  "p95MsUpTo": 1.0,
+  "p99MsUpTo": 1.398,
+  "maxMsRecent": 0.0,
+  "pass": true
+}

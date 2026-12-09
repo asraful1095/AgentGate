@@ -1,0 +1,33 @@
+{
+  "lookupSeconds": 0.142,
+  "lookupUnderOneMinute": true,
+  "answer": {
+    "who (agent)": "support-bot",
+    "on whose behalf": "cust-1005",
+    "what it did": "get_customer -> EXECUTED (Tool answered with status 200)",
+    "which rule": "support_customer_own (policy v1)",
+    "arguments (redacted)": "{\"customerId\":\"cust-1005\"}",
+    "traceId": "85346689be3af557c030c6f7c67b7158"
+  },
+  "verifyBefore": {
+    "valid": true,
+    "rowsChecked": 334,
+    "firstInvalidRowId": null,
+    "reason": null
+  },
+  "editedRowId": 331,
+  "verifyAfterEdit": {
+    "valid": false,
+    "rowsChecked": 331,
+    "firstInvalidRowId": 331,
+    "reason": "row content does not match its entry_hash"
+  },
+  "verifyAfterRestore": {
+    "valid": true,
+    "rowsChecked": 334,
+    "firstInvalidRowId": null,
+    "reason": null
+  },
+  "tamperDetected": true,
+  "pass": true
+}

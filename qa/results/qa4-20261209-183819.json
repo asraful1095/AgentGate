@@ -1,0 +1,89 @@
+{
+  "pass": false,
+  "rows": [
+    {
+      "phase": "store up",
+      "call": "low  get_order",
+      "outcome": "EXECUTED",
+      "rule": "support_orders",
+      "ms": 13
+    },
+    {
+      "phase": "store up",
+      "call": "low  check_inventory",
+      "outcome": "EXECUTED",
+      "rule": "anyone_inventory",
+      "ms": 7
+    },
+    {
+      "phase": "store up",
+      "call": "med  send_message",
+      "outcome": "EXECUTED",
+      "rule": "support_message_own",
+      "ms": 7
+    },
+    {
+      "phase": "store up",
+      "call": "high issue_refund",
+      "outcome": "PENDING_APPROVAL",
+      "rule": "support_refund_upto_2000",
+      "ms": 8
+    },
+    {
+      "phase": "store down",
+      "call": "low  get_order",
+      "outcome": "EXECUTED",
+      "rule": "support_orders",
+      "ms": 34
+    },
+    {
+      "phase": "store down",
+      "call": "low  check_inventory",
+      "outcome": "EXECUTED",
+      "rule": "anyone_inventory",
+      "ms": 17
+    },
+    {
+      "phase": "store down",
+      "call": "med  send_message",
+      "outcome": "EXECUTED",
+      "rule": "support_message_own",
+      "ms": 8
+    },
+    {
+      "phase": "store down",
+      "call": "high issue_refund",
+      "outcome": "PENDING_APPROVAL",
+      "rule": "support_refund_upto_2000",
+      "ms": 8
+    },
+    {
+      "phase": "store back",
+      "call": "low  get_order",
+      "outcome": "EXECUTED",
+      "rule": "support_orders",
+      "ms": 29
+    },
+    {
+      "phase": "store back",
+      "call": "low  check_inventory",
+      "outcome": "EXECUTED",
+      "rule": "anyone_inventory",
+      "ms": 8
+    },
+    {
+      "phase": "store back",
+      "call": "med  send_message",
+      "outcome": "EXECUTED",
+      "rule": "support_message_own",
+      "ms": 11
+    },
+    {
+      "phase": "store back",
+      "call": "high issue_refund",
+      "outcome": "PENDING_APPROVAL",
+      "rule": "support_refund_upto_2000",
+      "ms": 9
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "pass": true,
+  "rows": [
+    {
+      "phase": "store up",
+      "call": "low  get_order",
+      "outcome": "EXECUTED",
+      "rule": "support_orders",
+      "ms": 123
+    },
+    {
+      "phase": "store up",
+      "call": "low  check_inventory",
+      "outcome": "EXECUTED",
+      "rule": "anyone_inventory",
+      "ms": 20
+    },
+    {
+      "phase": "store up",
+      "call": "med  send_message",
+      "outcome": "EXECUTED",
+      "rule": "support_message_own",
+      "ms": 27
+    },
+    {
+      "phase": "store up",
+      "call": "high issue_refund",
+      "outcome": "PENDING_APPROVAL",
+      "rule": "support_refund_upto_2000",
+      "ms": 23
+    },
+    {
+      "phase": "store down",
+      "call": "low  get_order",
+      "outcome": "EXECUTED",
+      "rule": "support_orders",
+      "ms": 53
+    },
+    {
+      "phase": "store down",
+      "call": "low  check_inventory",
+      "outcome": "EXECUTED",
+      "rule": "anyone_inventory",
+      "ms": 13
+    },
+    {
+      "phase": "store down",
+      "call": "med  send_message",
+      "outcome": "DENIED_BY_POLICY",
+      "rule": "FAIL_CLOSED_POLICY_STORE",
+      "ms": 9
+    },
+    {
+      "phase": "store down",
+      "call": "high issue_refund",
+      "outcome": "DENIED_BY_POLICY",
+      "rule": "FAIL_CLOSED_POLICY_STORE",
+      "ms": 7
+    },
+    {
+      "phase": "store back",
+      "call": "low  get_order",
+      "outcome": "EXECUTED",
+      "rule": "support_orders",
+      "ms": 21
+    },
+    {
+      "phase": "store back",
+      "call": "low  check_inventory",
+      "outcome": "EXECUTED",
+      "rule": "anyone_inventory",
+      "ms": 11
+    },
+    {
+      "phase": "store back",
+      "call": "med  send_message",
+      "outcome": "EXECUTED",
+      "rule": "support_message_own",
+      "ms": 15
+    },
+    {
+      "phase": "store back",
+      "call": "high issue_refund",
+      "outcome": "PENDING_APPROVAL",
+      "rule": "support_refund_upto_2000",
+      "ms": 13
+    }
+  ]
+}
