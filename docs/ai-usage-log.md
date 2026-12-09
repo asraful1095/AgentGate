@@ -38,6 +38,7 @@
 | 10 | Fail-safe depended on Spring's shared scheduler; other jobs blocked on database timeouts delayed outage detection, so medium risk stayed allowed | QA4 with the database verified down | Dedicated refresh thread, staleness backstop, quota flush stops early |
 | 11 | k6 script edit used an object key expression without brackets | k6 refused to load the script | `[expr]: value` |
 | 12 | Two exception handlers with equal order made a duplicate tool return 500 instead of 409 | CI integration test (`ToolRegistryControllerTest`) | Registry handler gets highest precedence |
+| 13 | Docker healthcheck for mock-tools used `localhost`; in the Alpine image that resolves to IPv6, where the server does not listen | CI quality-attributes job: container unhealthy | `127.0.0.1` in the healthcheck |
 
 Not an AI error, but recorded: this Mac had someone else's e-mail in the global git config,
 so my first pushed commits showed another account. I set my own identity and rewrote only

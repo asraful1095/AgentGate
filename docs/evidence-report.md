@@ -83,12 +83,19 @@ Not yet measured: low-risk calls failing closed after the 5-minute window (`--fu
 |---|---|---|---|
 | *(to do)* | | No | |
 
+## Timings - `python3 qa/measure_timings.py`
+
+| Run | Publish to enforcement | Hold latency | Approve to agent result | Raw file |
+|---|---|---|---|---|
+| 2026-12-09 23:59 | **0.09 s** (limit 10 s) | 181.8 ms | **0.23 s** | `qa/results/timings-20261209-235910.json` |
+
 ## CI (Docker, GitHub Actions)
 
 | Run | Commit | build-and-test | quality-attributes | Note |
 |---|---|---|---|---|
 | 1 | `5c62352` | 93/94 passed | skipped | `ToolRegistryControllerTest`: duplicate tool returned 500 instead of 409 (see failed runs) |
-| 2 | `c7315ff` | *(fill in)* | *(fill in)* | |
+| 2 | `c7315ff` / `d86fef8` | 94/94 passed | failed | mock-tools healthcheck used `localhost`, which resolves to IPv6 in the Alpine image (fixed in `34f4ff3`) |
+| 3 | `34f4ff3` | *(pending)* | *(pending)* | |
 
 All Testcontainers integration tests passed in run 1, including `GatewayFlowIntegrationTest`
 (8/8), `McpEndpointIntegrationTest`, `SecurityAccessTest` and ArchUnit (8/8).
@@ -106,3 +113,5 @@ All Testcontainers integration tests passed in run 1, including `GatewayFlowInte
 | 12-09 | QA2 | k6 script did not load | Computed object key without brackets | `[expr]: value` | Run completed |
 | 12-09 | QA2 metric | In-JVM p95 empty | Spring Boot 4 exports the timer as histogram buckets, not quantile lines | Script estimates quantiles from buckets | p95 <= 1.0 ms |
 | 12-09 | CI run 1 | Duplicate tool registration returned 500 | Global and registry exception handlers had the same order; the global one won | Registry handler gets highest precedence (`c7315ff`) | CI run 2 |
+| 12-09 | CI run 2 | quality-attributes: mock-tools container unhealthy | Healthcheck called `localhost`, which resolves to IPv6 in Alpine while the server listens on IPv4 | Healthcheck uses `127.0.0.1` (`34f4ff3`) | CI run 3 |
+| 12-09 23:5x | Timings | Every call returned 500 (`EOFException` in `NestedJarFile`) | The jar was rebuilt by Maven while AgentGate was still running from it | Restarted AgentGate; never rebuild while it runs | Timings measured |

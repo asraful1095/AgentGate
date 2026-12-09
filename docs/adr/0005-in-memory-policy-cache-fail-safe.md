@@ -39,4 +39,6 @@ and audit events wait in the writer queue.
 - The first valid QA4 run failed: the refresh ran on Spring's shared scheduler, where other
   fixed-delay jobs blocked on database timeouts delayed it. Fix: a dedicated refresh thread and
   a staleness backstop (a policy not confirmed for three refresh intervals counts as unreachable).
-- Time from publish to enforcement measured `TODO(evidence)` s.
+- Time from publish to enforcement measured **0.09 s** on one instance (2026-12-09 23:59,
+  `qa/results/timings-20261209-235910.json`): the publish event refreshes the cache at once.
+  The 10 s refresh interval is the upper bound for an instance that misses the event.

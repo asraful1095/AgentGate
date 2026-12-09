@@ -29,4 +29,5 @@ beans (log, webhook) and on `approvals.html`.
 ## Evidence
 - `GatewayFlowIntegrationTest`: approve-with-edit executes edited arguments, reject, expiry,
   kill-switch cancellation, edited arguments over the limit end in FAILED.
-- Measured approval round trip in the demo: `TODO(evidence)` s.
+- Measured approval round trip in the demo: **0.23 s** from approve to the agent seeing
+  `EXECUTED`; holding the call took 181.8 ms (`qa/results/timings-20261209-235910.json`).
