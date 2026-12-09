@@ -32,5 +32,6 @@ Verify: `GET /api/audit/verify` or `scripts/verify-audit.sh` (exit code 2 on tam
   hash externally (e.g. daily to a WORM store) is the next step and out of scope.
 
 ## Evidence
-- QA3 run: lookup time `TODO(evidence)` s; edited row detected: `TODO(evidence)` (`qa/results/qa3-*.json`).
+- QA3 run (2026-12-09): lookup 0.142 s; editing row 331 was reported as `firstInvalidRowId = 331`;
+  the chain verified again after restoring the row (`qa/results/qa3-20261209-183740.json`).
 - `AuditHasherTest`, `GatewayFlowIntegrationTest.truncationDryRunAndTamperDetection`.

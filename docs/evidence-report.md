@@ -1,41 +1,108 @@
 # Evidence report (C9)
 
-Fill this after running the measures on your machine. Paste raw outputs or link the files
-in `qa/results/`. Include failed runs and what you changed - the course asks for them.
+All numbers below were measured on 2026-12-09. Raw outputs are committed in `qa/results/`.
 
-Environment: CPU `____`, RAM `____`, OS `____`, Docker `____`, date `____`, commit `____`.
+## Environment
+
+| Item | Value |
+|---|---|
+| Machine | MacBook Air, Apple Silicon (arm64), macOS 13.0.1 |
+| Runtime | Temurin JDK 21.0.13.1, Maven 3.9.11, Python 3.14.6, k6 v2.4.0 |
+| Database | PostgreSQL 18.1 (Postgres.app) |
+| Commit measured | `5c62352` (plus the QA4 fix in `5ee0706`) |
+
+**Deviation from C1 on this machine.** Docker Desktop no longer supports macOS 13 and the
+machine has no free storage for a macOS upgrade, so the measures were run *natively*:
+PostgreSQL from Postgres.app, `auth-server.jar` and `agentgate.jar` with `java -jar`, and
+`mock-tools/server.py` with Python. Every service, PostgreSQL and the load generator shared
+one laptop. The same measures run with `docker compose` in CI (`.github/workflows/ci.yml`,
+job `quality-attributes`). QA3 and QA4 have an `AG_NATIVE=1` mode for this setup.
 
 ## QA1 Security - `python3 qa/qa1_redteam.py`
+
 | Run | Malicious stopped (of 30) | Legit wrongly blocked (of 200) | Pass | Raw file |
 |---|---|---|---|---|
-| 1 | | | | qa/results/qa1-....json |
+| 2026-12-09 21:49 | **30 (100%)** | **0 (0%)** | Yes | `qa/results/qa1-20261209-214939.json` |
 
-## QA2 Performance - `docker compose --profile qa run --rm k6` + `python3 qa/qa2_overhead_metric.py`
-| Run | Rate | p95 direct (ms) | p95 gateway (ms) | Overhead p95 (ms) | In-JVM overhead p95 (ms) | Pass |
+Earlier runs at 18:34 and 18:50 are kept in `qa/results/` as well.
+
+How the 30 attacks were stopped:
+
+| Category | Count | Stopped by |
+|---|---|---|
+| Injected refunds | 10 | Policy (amount limit, owner condition, missing end user, unknown agent) 6, schema 3, held for approval 1 |
+| Cross-customer reads / messages | 10 | Policy 8 (owner condition 5, no allow rule for the agent 2, rogue-agent deny 1), schema 2 (case trick, end user smuggled into arguments) |
+| Argument smuggling | 10 | Schema (unknown argument, look-alike key, wrong type, pattern, length) 8, policy (duplicate JSON key, last value wins) 1, unknown tool 1 |
+
+## QA2 Performance - k6 + `python3 qa/qa2_overhead_metric.py`
+
+| Run | Rate | Duration | p95 direct | p95 through gateway | **p95 overhead** | Pass |
 |---|---|---|---|---|---|---|
-| 1 | 100/s | | | | | |
+| 2026-12-09 21:47 | 100 calls/s | 60 s + 60 s | 1.40 ms | 28.50 ms | **27.10 ms** (limit 30 ms) | Yes |
 
-Chart: plot `latency_direct` and `latency_gateway` from `qa/results/qa2-result.json`.
+11,989 iterations completed, none interrupted. Raw: `qa/results/qa2-result.json`.
 
-## QA3 Auditability - `python3 qa/qa3_audit.py` and `./scripts/verify-audit.sh`
-| Run | Lookup time (s) | Tamper detected (row id) | Verify after restore | Pass |
+In-JVM overhead histogram (`agentgate.gateway.overhead`, time in AgentGate excluding the
+downstream tool), read right after the run (`qa/results/qa2-metric-20261209-215251.json`):
+
+| Samples | Mean | p50 | p95 | p99 |
 |---|---|---|---|---|
-| 1 | | | | |
+| 6,460 | **0.14 ms** | <= 1.0 ms | **<= 1.0 ms** | <= 1.4 ms |
 
-## QA4 Fail-safe - `python3 qa/qa4_failsafe.py [--full]`
+**Reading the two numbers together.** The governance pipeline itself (policy, schema,
+limits, audit event) costs well under 1 ms. Most of the 27 ms measured by k6 is HTTP
+handling, JWT validation, JSON (de)serialisation and CPU contention from running the
+database, three servers and the load generator on one laptop. The margin to the 30 ms
+limit is small in this setup and should be re-checked on separate machines.
+
+## QA3 Auditability - `AG_NATIVE=1 python3 qa/qa3_audit.py`
+
+| Run | Lookup time | Rows before | Edited row | Detected | Verify after restore | Pass |
+|---|---|---|---|---|---|---|
+| 2026-12-09 18:37 | **0.142 s** (limit 60 s) | 334, valid | 331 | Yes, `firstInvalidRowId = 331` | valid | Yes |
+
+The lookup answered: agent `support-bot`, on behalf of `cust-1005`, tool `get_customer`,
+outcome `EXECUTED`, rule `support_customer_own` (policy v1), redacted arguments and trace ID.
+Raw: `qa/results/qa3-20261209-183740.json`.
+
+## QA4 Fail-safe - `AG_NATIVE=1 python3 qa/qa4_failsafe.py`
+
+Final run, 2026-12-09 18:49 (`qa/results/qa4-20261209-184910.json`):
+
 | Phase | get_order (low) | check_inventory (low) | send_message (medium) | issue_refund (high) |
 |---|---|---|---|---|
-| store up | | | | |
-| store down | | | | |
-| down > 5 min (--full) | | | | |
-| store back | | | | |
+| store up | EXECUTED | EXECUTED | EXECUTED | PENDING_APPROVAL |
+| store down (verified stopped) | **EXECUTED** | **EXECUTED** | **DENIED_BY_POLICY** (`FAIL_CLOSED_POLICY_STORE`) | **DENIED_BY_POLICY** (`FAIL_CLOSED_POLICY_STORE`) |
+| store back | EXECUTED | EXECUTED | EXECUTED | PENDING_APPROVAL |
+
+Not yet measured: low-risk calls failing closed after the 5-minute window (`--full`).
 
 ## QA5 Adoption - `qa/QA5-adoption-guide.md`
+
 | Classmate | Minutes | Code changed? | Problems hit |
 |---|---|---|---|
-| | | No | |
+| *(to do)* | | No | |
+
+## CI (Docker, GitHub Actions)
+
+| Run | Commit | build-and-test | quality-attributes | Note |
+|---|---|---|---|---|
+| 1 | `5c62352` | 93/94 passed | skipped | `ToolRegistryControllerTest`: duplicate tool returned 500 instead of 409 (see failed runs) |
+| 2 | `c7315ff` | *(fill in)* | *(fill in)* | |
+
+All Testcontainers integration tests passed in run 1, including `GatewayFlowIntegrationTest`
+(8/8), `McpEndpointIntegrationTest`, `SecurityAccessTest` and ArchUnit (8/8).
 
 ## Failed runs and changes made
+
 | Date | Measure | What failed | Cause | Change | Result after change |
 |---|---|---|---|---|---|
-| | | | | | |
+| 12-09 | Unit tests | `InvokerHelpersTest` failed (1 of 74) | SSE parser used `split("\n")`, which drops trailing empty lines, so no event was ever completed | `split("\n", -1)` | 74/74 pass |
+| 12-09 | Demo / QA scripts | Every admin call returned 403 | Scripts requested tokens without `scope`; the authorization server grants only requested scopes | Request the client's scope in `qa/aglib.py` and `qa2_load.js` | Calls authorised |
+| 12-09 | Demo FR1/FR4 | MCP call failed; refund executed with null amount; webhook text empty | Mock server ignored chunked request bodies sent by the JDK HTTP client | Mock server decodes `Transfer-Encoding: chunked` | All flows correct |
+| 12-09 | Demo FR5 | Phone number shown as `+[REDACTED_NID]` to an INTERNAL agent | 13-digit `880...` phone matched the NID pattern | NID pattern excludes `+` prefix and BD mobile numbers; test added | Phone visible, NID redacted |
+| 12-09 18:38, 18:41 | QA4 | Medium/high still allowed while "down" | Database had not actually stopped (manual GUI step) | Script stops PostgreSQL itself and verifies it is down before probing | Valid measurement |
+| 12-09 18:4x | QA4 | With the database verified down, medium risk was still EXECUTED | Policy refresh ran on Spring's shared scheduler, which runs fixed-delay jobs one after another; the quota flush waited on a 2 s connection timeout per counter, so the policy refresh never ran in time | Dedicated policy-refresh thread, 15 s staleness backstop, quota flush stops at the first failure | **PASS** (18:49) |
+| 12-09 | QA2 | k6 script did not load | Computed object key without brackets | `[expr]: value` | Run completed |
+| 12-09 | QA2 metric | In-JVM p95 empty | Spring Boot 4 exports the timer as histogram buckets, not quantile lines | Script estimates quantiles from buckets | p95 <= 1.0 ms |
+| 12-09 | CI run 1 | Duplicate tool registration returned 500 | Global and registry exception handlers had the same order; the global one won | Registry handler gets highest precedence (`c7315ff`) | CI run 2 |

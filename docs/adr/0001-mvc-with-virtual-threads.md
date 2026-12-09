@@ -28,6 +28,8 @@ and transactions stay thread-bound and work unchanged.
 - − The JDBC pool (20 connections) is now the real concurrency limit; it is sized for 100 calls/s.
 
 ## Evidence
-- QA2 k6 run at 100 calls/s: p95 direct `TODO(evidence)` ms, through gateway `TODO(evidence)` ms,
-  overhead `TODO(evidence)` ms (`qa/results/qa2-result.json`).
-- In-JVM overhead histogram p95 `TODO(evidence)` ms (`qa/results/qa2-metric-*.json`).
+- QA2 k6 run at 100 calls/s (2026-12-09, one laptop): p95 direct 1.40 ms, through gateway 28.50 ms,
+  overhead 27.10 ms, within the 30 ms limit (`qa/results/qa2-result.json`).
+- In-JVM overhead histogram: mean 0.14 ms, p95 <= 1.0 ms over 6,460 calls
+  (`qa/results/qa2-metric-20261209-215251.json`). Blocking JDBC and HTTP on virtual threads
+  added no measurable queueing at this load.

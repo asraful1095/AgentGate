@@ -33,6 +33,10 @@ and audit events wait in the writer queue.
   others counted since their last flush (2 s). During an outage new counters start at zero.
 
 ## Evidence
-- QA4 run: low-risk outcomes during outage `TODO(evidence)`; medium/high `TODO(evidence)`;
-  with `--full`, low-risk after 5 min `TODO(evidence)` (`qa/results/qa4-*.json`).
+- QA4 run (2026-12-09 18:49): during the outage low-risk calls were EXECUTED on the last known
+  policy; medium and high were DENIED with `FAIL_CLOSED_POLICY_STORE`
+  (`qa/results/qa4-20261209-184910.json`). `--full` (after 5 min): not yet measured.
+- The first valid QA4 run failed: the refresh ran on Spring's shared scheduler, where other
+  fixed-delay jobs blocked on database timeouts delayed it. Fix: a dedicated refresh thread and
+  a staleness backstop (a policy not confirmed for three refresh intervals counts as unreachable).
 - Time from publish to enforcement measured `TODO(evidence)` s.
