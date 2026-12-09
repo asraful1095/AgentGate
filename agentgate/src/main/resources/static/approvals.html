@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AgentGate | Approvals</title><link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js"></script></head><body>
+<header><div class="brand">Agent<span>Gate</span></div><nav><a href="/index.html">Home</a><a href="/playground.html">Playground</a><a href="/approvals.html">Approvals</a><a href="/console.html">Console</a><a href="/swagger-ui.html">API docs</a></nav></header>
+<main>
+<div class="card"><label>Access token (admin or approver). Get one with <code>./scripts/token.sh agentgate-admin</code></label><input id="token" placeholder="eyJ..." autocomplete="off"></div>
+<div class="card"><h2>Pending approvals <span class="muted" id="count"></span></h2>
+<p>Refreshes every 3 seconds. Unanswered requests expire automatically and the agent is told.</p>
+<div id="list" class="muted">Paste a token to load approvals.</div></div>
+<div class="card"><h2>Recent decisions</h2><div id="recent"></div></div>
+</main>
+<script>
+async function load() {
+  if (!AG.token()) return;
+  try {
+    const pending = await AG.api('GET', '/api/approvals?state=PENDING&size=50');
+    document.getElementById('count').textContent = '(' + pending.totalElements + ')';
+    const focus = new URLSearchParams(location.search).get('id');
+    const ids = pending.content.map(a => a.id).join(',');
+    if (ids !== lastIds) {  // re-render only when the set changes, so edits are kept
+      lastIds = ids;
+      document.getElementById('list').innerHTML = pending.content.length === 0 ? '<p>Nothing waiting.</p>' :
+        pending.content.map(a => card(a, a.id === focus)).join('');
+    }
+    const recent = await AG.api('GET', '/api/approvals?state=ALL&size=10');
+    document.getElementById('recent').innerHTML = '<table><tr><th>When</th><th>Agent</th><th>Tool</th><th>State</th><th>By</th><th>Note</th></tr>' +
+      recent.content.filter(a => a.state !== 'PENDING').map(a => '<tr><td>' + AG.esc(a.decidedAt || a.createdAt) + '</td><td>' + AG.esc(a.agentId) +
+      '</td><td>' + AG.esc(a.toolName) + '</td><td><span class="pill">' + AG.esc(a.state) + '</span></td><td>' + AG.esc(a.decidedBy) +
+      '</td><td>' + AG.esc(a.note) + '</td></tr>').join('') + '</table>';
+  } catch (e) { document.getElementById('list').textContent = 'Error: ' + e.message; }
+}
+let lastIds = null;
+function card(a, focus) {
+  return '<div class="card" id="box-' + a.id + '" style="' + (focus ? 'border-color:var(--warning)' : '') + '">' +
+    '<div class="row"><div><b>' + AG.esc(a.toolName) + '</b><br><span class="muted">agent ' + AG.esc(a.agentId) +
+    (a.endUserId ? ' for ' + AG.esc(a.endUserId) : '') + '</span></div><div class="muted">rule ' + AG.esc(a.ruleId) +
+    ' (policy v' + a.policyVersion + ')<br>expires ' + AG.esc(a.expiresAt) + '</div></div>' +
+    '<label>Arguments (edit before approving if needed)</label><textarea id="args-' + a.id + '">' + AG.esc(JSON.stringify(a.arguments, null, 2)) + '</textarea>' +
+    '<label>Note</label><input id="note-' + a.id + '">' +
+    '<button onclick="approve(\'' + a.id + '\')">Approve</button><button class="danger" onclick="reject(\'' + a.id + '\')">Reject</button></div>';
+}
+async function approve(id) {
+  const original = JSON.stringify(JSON.parse(document.getElementById('args-' + id).defaultValue));
+  const edited = JSON.parse(document.getElementById('args-' + id).value);
+  const body = { note: document.getElementById('note-' + id).value || null,
+                 editedArguments: JSON.stringify(edited) === original ? null : edited };
+  try { const r = await AG.api('POST', '/api/approvals/' + id + '/approve', body); alert('Result: ' + r.state); }
+  catch (e) { alert(e.message); }
+  lastIds = null; load();
+}
+async function reject(id) {
+  try { await AG.api('POST', '/api/approvals/' + id + '/reject', { note: document.getElementById('note-' + id).value || null }); }
+  catch (e) { alert(e.message); }
+  lastIds = null; load();
+}
+load(); setInterval(load, 3000);
+</script></body></html>

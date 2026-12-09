@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AgentGate | Console</title><link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js"></script></head><body>
+<header><div class="brand">Agent<span>Gate</span></div><nav><a href="/index.html">Home</a><a href="/playground.html">Playground</a><a href="/approvals.html">Approvals</a><a href="/console.html">Console</a><a href="/swagger-ui.html">API docs</a></nav></header>
+<main>
+<div class="card"><label>Access token (admin or approver). Get one with <code>./scripts/token.sh agentgate-admin</code></label><input id="token" placeholder="eyJ..." autocomplete="off"></div>
+<div class="grid">
+<div class="card"><h2>Kill switch (FR8)</h2>
+<div class="row"><div><label>Scope</label><select id="ksScope"><option>AGENT</option><option>TOOL</option><option>ALL_WRITES</option><option>GLOBAL</option></select></div><div><label>Target (agent or tool)</label><input id="ksTarget"></div></div>
+<label>Reason</label><input id="ksReason" value="Suspicious behaviour">
+<button class="danger" onclick="kill()">Activate</button><button class="secondary" onclick="loadKills()">Refresh</button>
+<div id="kills"></div></div>
+<div class="card"><h2>Tool health (FR10)</h2><button class="secondary" onclick="loadHealth()">Refresh</button><div id="health"></div></div>
+<div class="card full"><h2>Audit trail (FR7)</h2>
+<div class="row"><div><label>Agent</label><input id="aAgent"></div><div><label>End user</label><input id="aUser"></div><div><label>Tool</label><input id="aTool"></div><div><label>Decision</label><input id="aDecision" placeholder="EXECUTED, DENIED_BY_POLICY..."></div><div><label>Call ID</label><input id="aCall"></div></div>
+<button onclick="search()">Search</button><button class="secondary" onclick="verify()">Verify hash chain</button><button class="secondary" onclick="exportCsv()">Export CSV</button>
+<div id="audit"></div><pre id="auditOut" style="display:none"></pre></div>
+<div class="card"><h2>Alerts (FR6)</h2><button class="secondary" onclick="loadAlerts()">Refresh</button><div id="alerts"></div></div>
+<div class="card"><h2>Tools (FR1)</h2><button class="secondary" onclick="loadTools()">Refresh</button><div id="tools"></div></div>
+</div>
+</main>
+<script>
+function v(id) { return document.getElementById(id).value.trim(); }
+function table(rows, cols) {
+  return '<table><tr>' + cols.map(c => '<th>' + c[0] + '</th>').join('') + '</tr>' +
+    rows.map(r => '<tr>' + cols.map(c => '<td>' + (c[2] ? c[2](r) : AG.esc(r[c[1]])) + '</td>').join('') + '</tr>').join('') + '</table>';
+}
+async function kill() {
+  try { await AG.api('POST', '/api/kill-switches', { scope: v('ksScope'), target: v('ksTarget') || null, reason: v('ksReason') }); }
+  catch (e) { alert(e.message); }
+  loadKills();
+}
+async function release(id) { try { await AG.api('DELETE', '/api/kill-switches/' + id); } catch (e) { alert(e.message); } loadKills(); }
+async function loadKills() {
+  const page = await AG.api('GET', '/api/kill-switches?active=true');
+  document.getElementById('kills').innerHTML = table(page.content, [['Scope','scope'],['Target','target'],['By','createdBy'],['Reason','reason'],
+    ['', '', r => '<button class="secondary" onclick="release(' + r.id + ')">Release</button>']]);
+}
+async function loadHealth() {
+  document.getElementById('health').innerHTML = table(await AG.api('GET', '/api/health/tools'),
+    [['Tool','toolName'],['State','state'],['Failure %','failureRatePercent'],['Visible','available']]);
+}
+function query() {
+  const p = new URLSearchParams();
+  [['agentId','aAgent'],['endUserId','aUser'],['toolName','aTool'],['decision','aDecision'],['callId','aCall']].forEach(([k, id]) => { if (v(id)) p.set(k, v(id)); });
+  return p;
+}
+async function search() {
+  const page = await AG.api('GET', '/api/audit?size=50&' + query());
+  document.getElementById('auditOut').style.display = 'none';
+  document.getElementById('audit').innerHTML = '<p class="muted">' + page.totalElements + ' records</p>' + table(page.content,
+    [['Time','createdAt'],['Agent','agentId'],['For','endUserId'],['Tool','toolName'],['Decision','decision'],['Rule','ruleId'],['Approver','approver'],['ms','latencyMs'],
+     ['Call','', r => r.callId ? '<a href="#" onclick="document.getElementById(\'aCall\').value=\'' + r.callId + '\';search();return false">' + String(r.callId).slice(0, 8) + '</a>' : ''],
+     ['Details','detail']]);
+}
+async function verify() {
+  const out = document.getElementById('auditOut'); out.style.display = 'block';
+  try { AG.show('auditOut', await AG.api('GET', '/api/audit/verify')); } catch (e) { AG.show('auditOut', e.data || e.message); }
+}
+async function exportCsv() {
+  const response = await fetch('/api/audit/export?format=csv&' + query(), { headers: { Authorization: 'Bearer ' + AG.token() } });
+  const blob = await response.blob(); const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'agentgate-audit.csv'; a.click();
+}
+async function loadAlerts() {
+  const page = await AG.api('GET', '/api/alerts');
+  document.getElementById('alerts').innerHTML = table(page.content, [['Time','createdAt'],['Kind','kind'],['Agent','agentId'],['Message','message']]);
+}
+async function loadTools() {
+  const page = await AG.api('GET', '/api/tools?size=200');
+  document.getElementById('tools').innerHTML = table(page.content, [['Name','name'],['Risk','riskLevel'],['Type','toolType'],['Write','writeOperation'],['Team','owningTeam']]);
+}
+</script></body></html>

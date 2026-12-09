@@ -1,0 +1,5 @@
+3852703 feat: add browser governance playground
+5657725 security: bind approved tool execution to original arguments
+2a97fa6 test: add live OAuth2 governed execution demo
+fab09f3 feat: complete guarded execution and security integration tests
+e177c58 feat: integrate policy gateway and safe tool execution

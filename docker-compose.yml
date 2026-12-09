@@ -1,0 +1,102 @@
+# AgentGate - the whole system with one command (C1):
+#   cp .env.example .env      # then change the secrets
+#   docker compose up -d --build
+# Memory budget fits an 8 GB laptop (about 1.6 GB in total).
+name: agentgate
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: agentgate_db
+      POSTGRES_USER: agentgate_user
+      POSTGRES_PASSWORD: ${AGENTGATE_DB_PASSWORD:?set AGENTGATE_DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "15432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentgate_user -d agentgate_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 384m
+
+  auth-server:
+    build: ./auth-server
+    env_file: .env
+    environment:
+      AUTH_ISSUER: http://auth-server:9000
+      JAVA_TOOL_OPTIONS: -Xmx192m
+    ports:
+      - "9000:9000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/.well-known/openid-configuration"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: 384m
+
+  mock-tools:
+    image: python:3.12-alpine
+    command: ["python", "-u", "/app/server.py"]
+    environment:
+      PORT: "8081"
+      PUBLIC_URL: http://mock-tools:8081
+      QUIET: "1"
+    volumes:
+      - ./mock-tools:/app:ro
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 128m
+
+  agentgate:
+    build: ./agentgate
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-server:
+        condition: service_healthy
+      mock-tools:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      AGENTGATE_DB_URL: jdbc:postgresql://postgres:5432/agentgate_db
+      AGENTGATE_REGISTRY_ALLOWEDINTERNALHOSTS: mock-tools
+      AGENTGATE_DB_USER: agentgate_user
+      AGENTGATE_DB_PASSWORD: ${AGENTGATE_DB_PASSWORD}
+      AGENTGATE_JWT_ISSUER_URI: http://auth-server:9000
+      AGENTGATE_APPROVAL_WEBHOOK_URL: http://mock-tools:8081/webhook
+      AGENTGATE_ALERT_WEBHOOK_URL: http://mock-tools:8081/webhook
+      AGENTGATE_APPROVAL_TIMEOUT: ${AGENTGATE_APPROVAL_TIMEOUT:-15m}
+      AGENTGATE_WRITE_CAP: ${AGENTGATE_WRITE_CAP:-20}
+      JAVA_TOOL_OPTIONS: -Xmx512m
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health/readiness"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+    mem_limit: 768m
+
+  # Load generator for QA2, started only with: docker compose --profile qa run --rm k6
+  k6:
+    image: grafana/k6:latest
+    profiles: ["qa"]
+    volumes:
+      - ./qa:/qa
+    environment:
+      GATEWAY_URL: http://agentgate:8080
+      TOOLS_URL: http://mock-tools:8081
+      AUTH_URL: http://auth-server:9000
+      SUPPORT_BOT_SECRET: ${SUPPORT_BOT_SECRET}
+    command: ["run", "--summary-export=/qa/results/qa2-k6-summary.json", "/qa/qa2_load.js"]
+
+volumes:
+  pgdata:

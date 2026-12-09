@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AgentGate | Policy playground</title><link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js"></script></head><body>
+<header><div class="brand">Agent<span>Gate</span></div><nav><a href="/index.html">Home</a><a href="/playground.html">Playground</a><a href="/approvals.html">Approvals</a><a href="/console.html">Console</a><a href="/swagger-ui.html">API docs</a></nav></header>
+<main>
+<div class="card"><label>Access token (admin or approver). Get one with <code>./scripts/token.sh agentgate-admin</code></label><input id="token" placeholder="eyJ..." autocomplete="off"></div>
+<div class="grid">
+<div class="card"><h2>Sample call</h2>
+<div class="row"><div><label>Agent ID</label><input id="agent" value="support-bot"></div><div><label>End user (on behalf of)</label><input id="user" value="cust-1001"></div></div>
+<label>Tool name</label><input id="tool" value="issue_refund">
+<label>Arguments (JSON)</label><textarea id="args">{"orderId": "ORD-1", "customerId": "cust-1001", "amountBdt": 1500}</textarea>
+<button onclick="run(false)">Test against current policy</button><button class="secondary" onclick="run(true)">Test against draft</button><button class="secondary" onclick="loadCurrent()">Load current rules into draft</button>
+</div>
+<div class="card"><h2>Draft rules (JSON array)</h2>
+<p>Fields: id, agentId (or *), toolName (or *), effect ALLOW|DENY, maxAmountBdt, amountField, ownerField, endUser, mode ENFORCE|DRY_RUN.</p>
+<textarea id="draft" style="min-height:220px">[
+  {"id":"refund_small","agentId":"support-bot","toolName":"issue_refund","effect":"ALLOW","maxAmountBdt":2000,"ownerField":"customerId"}
+]</textarea>
+<button class="secondary" onclick="publish()">Publish draft as new version</button>
+</div>
+<div class="card full"><h2>Decision</h2><pre id="out">Run a test to see the decision and the rule that produced it.</pre></div>
+</div>
+</main>
+<script>
+let currentVersion = 0;
+function body(draft) {
+  return { agentId: val('agent'), endUserId: val('user') || null, toolName: val('tool'),
+           arguments: JSON.parse(val('args') || '{}'),
+           draftRules: draft ? JSON.parse(val('draft')) : null };
+}
+function val(id) { return document.getElementById(id).value.trim(); }
+async function run(draft) {
+  try { AG.show('out', await AG.api('POST', '/api/policies/playground', body(draft))); }
+  catch (e) { AG.show('out', e.data || e.message); }
+}
+async function loadCurrent() {
+  try { const p = await AG.api('GET', '/api/policies'); currentVersion = p.version;
+        document.getElementById('draft').value = JSON.stringify(p.rules, null, 2);
+        AG.show('out', 'Loaded version ' + p.version); }
+  catch (e) { AG.show('out', e.data || e.message); }
+}
+async function publish() {
+  try { const p = await AG.api('GET', '/api/policies');
+        const r = await AG.api('POST', '/api/policies/publish', { expectedVersion: p.version, rules: JSON.parse(val('draft')), comment: 'Published from playground' });
+        AG.show('out', r); }
+  catch (e) { AG.show('out', e.data || e.message); }
+}
+</script></body></html>

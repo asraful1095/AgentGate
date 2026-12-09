@@ -1,0 +1,9 @@
+.env
+**/target/
+*.log
+.idea/
+.vscode/
+*.iml
+qa/results/*
+!qa/results/.gitkeep
+__pycache__/

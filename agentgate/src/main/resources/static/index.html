@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AgentGate</title><link rel="stylesheet" href="/assets/app.css"></head><body>
+<header><div class="brand">Agent<span>Gate</span></div><nav><a href="/index.html">Home</a><a href="/playground.html">Playground</a><a href="/approvals.html">Approvals</a><a href="/console.html">Console</a><a href="/swagger-ui.html">API docs</a></nav></header>
+<main>
+<div class="card"><h2>AgentGate - governance gateway for AI agents' tool calls</h2>
+<p>Every tool call is checked against policy, held for a human when risky, cleaned of sensitive data, limited in volume and recorded in a tamper-evident log.</p>
+<table><tr><th>Page</th><th>For</th></tr>
+<tr><td><a href="/playground.html">Policy playground</a></td><td>Test a sample call against current or draft policies (FR9)</td></tr>
+<tr><td><a href="/approvals.html">Approvals</a></td><td>Approve, reject or edit held high-risk calls (FR4)</td></tr>
+<tr><td><a href="/console.html">Console</a></td><td>Tools, kill switches, audit search/verify/export, alerts, tool health</td></tr>
+<tr><td><a href="/swagger-ui.html">API docs</a></td><td>OpenAPI documentation of every endpoint</td></tr></table>
+<p>Agents connect to <code>POST /mcp</code> (MCP) or <code>POST /api/gateway/calls</code> (REST) with an OAuth2 client-credentials token.</p></div>
+</main></body></html>
