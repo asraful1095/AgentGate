@@ -63,6 +63,6 @@ export function handleSummary(data) {
   };
   return {
     stdout: '\nQA2 ' + JSON.stringify(result, null, 2) + '\n',
-    '/qa/results/qa2-result.json': JSON.stringify({ result, k6: data }, null, 2),
+    [(__ENV.RESULTS_DIR || '/qa/results') + '/qa2-result.json']: JSON.stringify({ result, k6: data }, null, 2),
   };
 }
