@@ -75,7 +75,16 @@ Final run, 2026-12-09 18:49 (`qa/results/qa4-20261209-184910.json`):
 | store down (verified stopped) | **EXECUTED** | **EXECUTED** | **DENIED_BY_POLICY** (`FAIL_CLOSED_POLICY_STORE`) | **DENIED_BY_POLICY** (`FAIL_CLOSED_POLICY_STORE`) |
 | store back | EXECUTED | EXECUTED | EXECUTED | PENDING_APPROVAL |
 
-Not yet measured: low-risk calls failing closed after the 5-minute window (`--full`).
+Full run with the 5-minute window, 2026-12-10 00:13 (`qa/results/qa4-20261210-001318.json`), **PASS**:
+
+| Phase | get_order (low) | check_inventory (low) | send_message (medium) | issue_refund (high) |
+|---|---|---|---|---|
+| store up | EXECUTED | EXECUTED | EXECUTED | PENDING_APPROVAL |
+| store down (verified stopped) | **EXECUTED** | **EXECUTED** | **DENIED_BY_POLICY** | **DENIED_BY_POLICY** |
+| down > 5 min | **DENIED_BY_POLICY** | **DENIED_BY_POLICY** | **DENIED_BY_POLICY** | **DENIED_BY_POLICY** |
+| store back | EXECUTED | EXECUTED | EXECUTED | PENDING_APPROVAL |
+
+Every denial carried `FAIL_CLOSED_POLICY_STORE`.
 
 ## QA5 Adoption - `qa/QA5-adoption-guide.md`
 
@@ -95,7 +104,7 @@ Not yet measured: low-risk calls failing closed after the 5-minute window (`--fu
 |---|---|---|---|---|
 | 1 | `5c62352` | 93/94 passed | skipped | `ToolRegistryControllerTest`: duplicate tool returned 500 instead of 409 (see failed runs) |
 | 2 | `c7315ff` / `d86fef8` | 94/94 passed | failed | mock-tools healthcheck used `localhost`, which resolves to IPv6 in the Alpine image (fixed in `34f4ff3`) |
-| 3 | `34f4ff3` | *(pending)* | *(pending)* | |
+| 3 | `e789b4a` (includes `34f4ff3`) | passed | passed | All jobs green after the healthcheck fix |
 
 All Testcontainers integration tests passed in run 1, including `GatewayFlowIntegrationTest`
 (8/8), `McpEndpointIntegrationTest`, `SecurityAccessTest` and ArchUnit (8/8).

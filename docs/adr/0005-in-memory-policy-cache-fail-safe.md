@@ -35,7 +35,9 @@ and audit events wait in the writer queue.
 ## Evidence
 - QA4 run (2026-12-09 18:49): during the outage low-risk calls were EXECUTED on the last known
   policy; medium and high were DENIED with `FAIL_CLOSED_POLICY_STORE`
-  (`qa/results/qa4-20261209-184910.json`). `--full` (after 5 min): not yet measured.
+  (`qa/results/qa4-20261209-184910.json`). `--full` run (2026-12-10 00:13,
+  `qa/results/qa4-20261210-001318.json`): after more than 5 minutes down, low risk was
+  DENIED too (`FAIL_CLOSED_POLICY_STORE`); all calls recovered when the store came back. PASS.
 - The first valid QA4 run failed: the refresh ran on Spring's shared scheduler, where other
   fixed-delay jobs blocked on database timeouts delayed it. Fix: a dedicated refresh thread and
   a staleness backstop (a policy not confirmed for three refresh intervals counts as unreachable).
