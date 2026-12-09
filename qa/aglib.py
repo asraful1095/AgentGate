@@ -22,6 +22,9 @@ SECRET_ENV = {
     "agentgate-approver": "APPROVER_SECRET",
     "agentgate-admin": "ADMIN_SECRET",
 }
+SCOPE = {"agentgate-admin": "agentgate.registry.admin", "agentgate-approver": "agentgate.approvals"}
+for _agent in ("demo-agent", "support-bot", "analytics-bot", "rogue-agent"):
+    SCOPE[_agent] = "agentgate.tools.read"
 _tokens = {}
 
 
@@ -45,7 +48,7 @@ def token(client):
     secret = env(SECRET_ENV[client])
     basic = base64.b64encode(f"{client}:{secret}".encode()).decode()
     req = urllib.request.Request(
-        AUTH + "/oauth2/token", data=b"grant_type=client_credentials", method="POST",
+        AUTH + "/oauth2/token", data=f"grant_type=client_credentials&scope={SCOPE[client]}".encode(), method="POST",
         headers={"Authorization": "Basic " + basic,
                  "Content-Type": "application/x-www-form-urlencoded"})
     with urllib.request.urlopen(req, timeout=10) as resp:

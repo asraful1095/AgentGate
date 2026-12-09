@@ -12,8 +12,12 @@ import time
 
 import aglib
 
-PSQL = ["docker", "compose", "exec", "-T", "postgres", "psql", "-U", "agentgate_user",
-        "-d", "agentgate_db", "-At", "-c"]
+import os
+if os.environ.get("AG_NATIVE") == "1":
+    PSQL = ["psql", "-d", os.environ.get("AG_DB_NAME", "agentgate_new"), "-At", "-c"]
+else:
+    PSQL = ["docker", "compose", "exec", "-T", "postgres", "psql", "-U", "agentgate_user",
+            "-d", "agentgate_db", "-At", "-c"]
 
 
 def psql(sql):

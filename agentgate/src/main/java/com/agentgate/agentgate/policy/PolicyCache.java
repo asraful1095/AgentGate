@@ -17,6 +17,9 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -41,6 +44,8 @@ public class PolicyCache {
     private final AgentGateProperties properties;
     private final Clock clock;
     private final AtomicReference<PolicyEngine> engine = new AtomicReference<>(new PolicyEngine());
+    private final ScheduledExecutorService refresher = Executors.newSingleThreadScheduledExecutor(
+            task -> Thread.ofPlatform().name("agentgate-policy-refresh").daemon(true).unstarted(task));
     private volatile Instant lastSuccess = Instant.EPOCH;
     private volatile boolean storeReachable;
 
@@ -63,7 +68,13 @@ public class PolicyCache {
     @EventListener(ApplicationReadyEvent.class)
     public void start() {
         refresh();
-        scheduler.scheduleWithFixedDelay(this::refresh, properties.policy().refreshInterval());
+        long every = properties.policy().refreshInterval().toMillis();
+        refresher.scheduleWithFixedDelay(this::refresh, every, every, TimeUnit.MILLISECONDS);
+    }
+
+    @jakarta.annotation.PreDestroy
+    public void stop() {
+        refresher.shutdownNow();
     }
 
     @TransactionalEventListener(fallbackExecution = true)
@@ -96,10 +107,11 @@ public class PolicyCache {
 
     public PolicyDecision evaluate(PolicyRequest request, boolean lowRisk) {
         PolicyEngine current = engine.get();
-        if (storeReachable) {
+        Duration age = Duration.between(lastSuccess, clock.instant());
+        boolean fresh = age.compareTo(properties.policy().refreshInterval().multipliedBy(3)) <= 0;
+        if (storeReachable && fresh) {
             return current.evaluate(request);
         }
-        Duration age = Duration.between(lastSuccess, clock.instant());
         if (lowRisk && lastSuccess != Instant.EPOCH
                 && age.compareTo(properties.policy().failsafeWindow()) <= 0) {
             PolicyDecision decision = current.evaluate(request);

@@ -31,7 +31,7 @@ export const options = {
 
 export function setup() {
   const basic = encoding.b64encode('support-bot:' + __ENV.SUPPORT_BOT_SECRET);
-  const res = http.post(AUTH + '/oauth2/token', 'grant_type=client_credentials',
+  const res = http.post(AUTH + '/oauth2/token', 'grant_type=client_credentials&scope=agentgate.tools.read',
     { headers: { Authorization: 'Basic ' + basic, 'Content-Type': 'application/x-www-form-urlencoded' } });
   return { token: res.json('access_token') };
 }

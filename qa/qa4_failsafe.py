@@ -12,6 +12,19 @@ import aglib
 
 
 def compose(*args):
+    import os
+    if os.environ.get("AG_NATIVE") == "1":
+        pg_bin = "/Applications/Postgres.app/Contents/Versions/18/bin"
+        data = os.path.expanduser("~/Library/Application Support/Postgres/var-18")
+        if args[0] == "stop":
+            subprocess.run([pg_bin + "/pg_ctl", "-D", data, "stop", "-m", "fast"], check=True)
+            if subprocess.run([pg_bin + "/psql", "-d", "postgres", "-c", "select 1"],
+                              capture_output=True).returncode == 0:
+                raise SystemExit("PostgreSQL is still running - QA4 aborted, result not valid")
+            print("PostgreSQL stopped (verified)")
+        else:
+            subprocess.run([pg_bin + "/pg_ctl", "-D", data, "-l", "/tmp/agentgate-pg.log", "-w", "start"], check=True)
+        return
     subprocess.run(["docker", "compose", *args], check=True, cwd=aglib.ROOT,
                    capture_output=True, text=True)
 
@@ -26,7 +39,7 @@ def probe(label):
             ("high issue_refund", "support-bot", "issue_refund",
              {"orderId": "ORD-3", "customerId": "cust-1003", "amountBdt": 100}, "cust-1003")]:
         status, body, elapsed = aglib.call(agent, tool, args, user)
-        outcome = body.get("outcome") if isinstance(body, dict) else f"HTTP_{status}"
+        outcome = (body.get("outcome") if isinstance(body, dict) else None) or f"HTTP_{status}"
         rows.append({"phase": label, "call": name, "outcome": outcome,
                      "rule": body.get("ruleId") if isinstance(body, dict) else None,
                      "ms": round(elapsed * 1000)})

@@ -33,6 +33,7 @@ class RedactorTest {
     void internalClearanceRedactsOnlyNationalId() {
         Map<String, Object> out = (Map<String, Object>) Redactor.redact(PROFILE, Clearance.INTERNAL);
         assertEquals("rahim@example.com", out.get("email"));
+        assertEquals("Call +8801712345678 or 01812-345678", out.get("phone"));
         assertEquals(Redactor.NID_MASK, out.get("nid"));
     }
 

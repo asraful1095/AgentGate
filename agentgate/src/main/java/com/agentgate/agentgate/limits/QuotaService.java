@@ -132,8 +132,11 @@ public class QuotaService {
     public void flush() {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
         List<Key> stale = new ArrayList<>();
-        counters.forEach((key, counter) -> {
-            long delta = counter.unflushed.getAndSet(0);
+        boolean failed = false;
+        for (Map.Entry<Key, Counter> entry : counters.entrySet()) {
+            Key key = entry.getKey();
+            Counter counter = entry.getValue();
+            long delta = failed ? 0 : counter.unflushed.getAndSet(0);
             if (delta != 0) {
                 try {
                     jdbc.update("""
@@ -144,14 +147,14 @@ public class QuotaService {
                             """, key.agentId(), key.toolName(), key.day(), delta, delta);
                 } catch (RuntimeException exception) {
                     counter.unflushed.addAndGet(delta);
+                    failed = true;
                     log.warn("Quota flush failed; will retry: {}", exception.getMessage());
-                    return;
                 }
             }
             if (key.day().isBefore(today) && counter.unflushed.get() == 0) {
                 stale.add(key);
             }
-        });
+        }
         stale.forEach(counters::remove);
     }
 
