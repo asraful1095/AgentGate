@@ -26,6 +26,8 @@ job `quality-attributes`). QA3 and QA4 have an `AG_NATIVE=1` mode for this setup
 
 Earlier runs at 18:34 and 18:50 are kept in `qa/results/` as well.
 
+![QA1 attacks by category and the check that stopped them](charts/qa1-security.svg)
+
 How the 30 attacks were stopped:
 
 | Category | Count | Stopped by |
@@ -41,6 +43,8 @@ How the 30 attacks were stopped:
 | 2026-12-09 21:47 | 100 calls/s | 60 s + 60 s | 1.40 ms | 28.50 ms | **27.10 ms** (limit 30 ms) | Yes |
 
 11,989 iterations completed, none interrupted. Raw: `qa/results/qa2-result.json`.
+
+![QA2 p95 latency direct and through AgentGate against the limit](charts/qa2-performance.svg)
 
 In-JVM overhead histogram (`agentgate.gateway.overhead`, time in AgentGate excluding the
 downstream tool), read right after the run (`qa/results/qa2-metric-20261209-215251.json`):
@@ -86,11 +90,20 @@ Full run with the 5-minute window, 2026-12-10 00:13 (`qa/results/qa4-20261210-00
 
 Every denial carried `FAIL_CLOSED_POLICY_STORE`.
 
+![QA4 outcome per tool and phase](charts/qa4-failsafe.svg)
+
+Charts are drawn from the raw result files by `python3 qa/make_charts.py`.
+
 ## QA5 Adoption - `qa/QA5-adoption-guide.md`
 
 | Classmate | Minutes | Code changed? | Problems hit |
 |---|---|---|---|
-| *(to do)* | | No | |
+| Pilot: the author, 2026-12-10 00:50-00:57 (`qa/results/qa5-20261210-005712.json`) | about 7, with step-by-step help | No | Copying the tool id by hand into the PATCH command; the comma before the new rule in the playground draft. Guide steps 3 and 4 changed in response |
+| Classmate who has not seen the code | *(to do)* | | |
+
+The pilot is not the QA5 measure: the author knows the code and had help. It checked that the
+path works end to end (`EXECUTED`, rule `qa5_inventory`, policy v4, 32 ms) and found two
+stumbling points, now fixed in the guide.
 
 ## Timings - `python3 qa/measure_timings.py`
 

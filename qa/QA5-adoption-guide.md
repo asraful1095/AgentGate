@@ -7,6 +7,10 @@ Record the time in `docs/evidence-report.md` (QA5 table). No code changes are al
 Prerequisite (not timed): the stack is running (`docker compose up -d --build`) and
 `python3 scripts/bootstrap.py` has been run once.
 
+Running without Docker (services started natively, as on the author's Mac): use
+`"baseUrl": "http://localhost:8081"` in step 2. If `qa5` tools already exist, use another
+prefix such as `qa5b` everywhere below.
+
 ## 1. Get an admin token (≈30 s)
 
 ```bash
@@ -33,20 +37,26 @@ You now have tools such as `qa5_check_inventory` and `qa5_get_order`.
 (Or open http://localhost:8080/swagger-ui.html, click *Authorize*, paste the token and use
 `POST /api/tools/import/openapi`.)
 
-## 3. Set the risk level (≈1 min)
+## 3. Set the risk level (about 1 min)
 
-Find the tool's id in http://localhost:8080/console.html (Tools) or with
-`GET /api/tools`, then:
+This command finds the id of qa5_check_inventory and sets it to LOW in one go
+(no id to copy by hand):
 
 ```bash
-curl -s -X PATCH http://localhost:8080/api/tools/<id> -H "Authorization: Bearer $ADMIN" \
-     -H 'Content-Type: application/json' -d '{"riskLevel":"LOW"}'
+ID=$(curl -s "http://localhost:8080/api/tools?size=100" -H "Authorization: Bearer $ADMIN" \
+  | python3 -c "import sys,json; print([t['id'] for t in json.load(sys.stdin)['content'] if t['name']=='qa5_check_inventory'][0])")
+curl -s -X PATCH http://localhost:8080/api/tools/$ID -H "Authorization: Bearer $ADMIN" \
+     -H 'Content-Type: application/json' -d '{"riskLevel":"LOW"}'; echo
 ```
+
+The answer shows "riskLevel":"LOW". (The id is also visible in
+http://localhost:8080/console.html under Tools.)
 
 ## 4. Add a policy rule (≈2 min)
 
 Open http://localhost:8080/playground.html, paste the token, click
-**Load current rules into draft**, add this rule to the array and click
+**Load current rules into draft** (never publish before loading: the draft box starts with a
+sample rule only), put a comma after the last `}` and add this rule before the closing `]`, then click
 **Publish draft as new version**:
 
 ```json

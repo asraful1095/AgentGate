@@ -36,4 +36,6 @@ The protocol subset is documented in `McpGatewayController` and covered by
 
 ## Evidence
 - `McpEndpointIntegrationTest` (tools/list filtering, downstream MCP call, error codes).
-- QA5 adoption time `TODO(evidence)` minutes with no code change.
+- QA5 pilot by the author: a new REST tool imported, set to low risk and allowed by one rule in
+  about 7 minutes with no code change, visible to the agent at once (`qa5-20261210-005712.json`).
+  Classmate time: `TODO(evidence)` minutes.
