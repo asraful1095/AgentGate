@@ -1,0 +1,21 @@
+{
+  "tool": "qa5_check_inventory",
+  "agent": "demo-agent",
+  "response": {
+    "callId": "b5266a43-0398-4f77-8e36-1bae5bbdbf71",
+    "outcome": "EXECUTED",
+    "reason": "Tool answered with status 200",
+    "ruleId": "qa5_inventory",
+    "policyVersion": 4,
+    "approvalId": null,
+    "toolStatus": 200,
+    "result": {
+      "sku": "ABC",
+      "quantity": 34
+    },
+    "notices": [],
+    "dryRunRuleId": null,
+    "latencyMs": 32
+  },
+  "pass": true
+}

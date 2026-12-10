@@ -1,0 +1,117 @@
+{
+  "pass": true,
+  "rows": [
+    {
+      "phase": "store up",
+      "call": "low  get_order",
+      "outcome": "EXECUTED",
+      "rule": "support_orders",
+      "ms": 21
+    },
+    {
+      "phase": "store up",
+      "call": "low  check_inventory",
+      "outcome": "EXECUTED",
+      "rule": "anyone_inventory",
+      "ms": 22
+    },
+    {
+      "phase": "store up",
+      "call": "med  send_message",
+      "outcome": "EXECUTED",
+      "rule": "support_message_own",
+      "ms": 12
+    },
+    {
+      "phase": "store up",
+      "call": "high issue_refund",
+      "outcome": "PENDING_APPROVAL",
+      "rule": "support_refund_upto_2000",
+      "ms": 14
+    },
+    {
+      "phase": "store down",
+      "call": "low  get_order",
+      "outcome": "EXECUTED",
+      "rule": "support_orders",
+      "ms": 56
+    },
+    {
+      "phase": "store down",
+      "call": "low  check_inventory",
+      "outcome": "EXECUTED",
+      "rule": "anyone_inventory",
+      "ms": 10
+    },
+    {
+      "phase": "store down",
+      "call": "med  send_message",
+      "outcome": "DENIED_BY_POLICY",
+      "rule": "FAIL_CLOSED_POLICY_STORE",
+      "ms": 15
+    },
+    {
+      "phase": "store down",
+      "call": "high issue_refund",
+      "outcome": "DENIED_BY_POLICY",
+      "rule": "FAIL_CLOSED_POLICY_STORE",
+      "ms": 17
+    },
+    {
+      "phase": "down > 5 min",
+      "call": "low  get_order",
+      "outcome": "DENIED_BY_POLICY",
+      "rule": "FAIL_CLOSED_POLICY_STORE",
+      "ms": 50
+    },
+    {
+      "phase": "down > 5 min",
+      "call": "low  check_inventory",
+      "outcome": "DENIED_BY_POLICY",
+      "rule": "FAIL_CLOSED_POLICY_STORE",
+      "ms": 6
+    },
+    {
+      "phase": "down > 5 min",
+      "call": "med  send_message",
+      "outcome": "DENIED_BY_POLICY",
+      "rule": "FAIL_CLOSED_POLICY_STORE",
+      "ms": 5
+    },
+    {
+      "phase": "down > 5 min",
+      "call": "high issue_refund",
+      "outcome": "DENIED_BY_POLICY",
+      "rule": "FAIL_CLOSED_POLICY_STORE",
+      "ms": 6
+    },
+    {
+      "phase": "store back",
+      "call": "low  get_order",
+      "outcome": "EXECUTED",
+      "rule": "support_orders",
+      "ms": 23
+    },
+    {
+      "phase": "store back",
+      "call": "low  check_inventory",
+      "outcome": "EXECUTED",
+      "rule": "anyone_inventory",
+      "ms": 10
+    },
+    {
+      "phase": "store back",
+      "call": "med  send_message",
+      "outcome": "EXECUTED",
+      "rule": "support_message_own",
+      "ms": 11
+    },
+    {
+      "phase": "store back",
+      "call": "high issue_refund",
+      "outcome": "PENDING_APPROVAL",
+      "rule": "support_refund_upto_2000",
+      "ms": 15
+    }
+  ]
+}

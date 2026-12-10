@@ -1,0 +1,9 @@
+{
+  "oldVersion": 1,
+  "publishedVersion": 2,
+  "publishToEnforcementSeconds": 0.09,
+  "approvalId": "1bb61267-3633-48be-bcba-c658ee4acf43",
+  "finalState": "EXECUTED",
+  "holdLatencyMs": 181.8,
+  "approveToAgentResultSeconds": 0.23
+}
